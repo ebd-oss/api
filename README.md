@@ -1,10 +1,8 @@
-# Emergency Bangladesh
+# The REST-API setup for Emergency Bangladesh
 
-**National crisis response, humanitarian coordination, and emergency connectivity platform for Bangladesh.**
+## About Emergency Bangladesh
 
-Emergency Bangladesh is an open source initiative focused on connecting people, resources, institutions, and emergency services during crises.
-
-> **Right help. Right place. Right time.**
+Emergency Bangladesh is an open source initiative focused on connecting people, resources, institutions, and emergency services during crises. Learn more at [emergencybd.com](https://emergencybd.com) or email us at [inquiry@emergencybd.com](mailto:inquiry@emergencybd.com).
 
 ## Contributing
 
