@@ -16,8 +16,6 @@ Commercial use requires explicit written permission from the copyright holder.
 
 ## Development setup
 
-1. Create virtual environment: `python -m venv .venv && source .venv/bin/activate`
-2. Install dependencies: `pip install -r requirements-dev.txt`
-3. Copy environment: `cp .env.example .env` and configure
-4. Run migrations: `alembic upgrade head`
-5. Start server: `uvicorn app:app --reload`
+- Create virtual environment & sync dependencies via uv: `uv sync`
+- Copy environment: `cp .env.example .env` and configure
+- Start server: `uvicorn app:app --reload`
