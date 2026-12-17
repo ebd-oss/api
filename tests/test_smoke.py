@@ -206,6 +206,106 @@ reset_engine()
     assert proc_right.stdout.strip().splitlines()[-1] == "alpha"
 
 
+def test_production_startup_fails_without_key_or_driver(tmp_path: Path) -> None:
+    db_path = tmp_path / "startup-prod.db"
+    base_env = os.environ.copy()
+    base_env.update(
+        {
+            "ENVIRONMENT": "production",
+            "DATABASE_URL": f"sqlite:///{db_path}",
+            "JWT_SECRET_KEY": "x",
+            "IDENTITY_HASH_PEPPER": "y",
+        }
+    )
+    startup_code = r"""
+from fastapi.testclient import TestClient
+from app import app
+from app.config import get_settings
+
+get_settings.cache_clear()
+try:
+    with TestClient(app) as client:
+        client.get("/docs")
+except Exception as exc:
+    print(type(exc).__name__)
+    raise SystemExit(0)
+raise SystemExit(2)
+"""
+
+    env_missing_key = base_env.copy()
+    env_missing_key.pop("DATABASE_ENCRYPTION_KEY", None)
+    proc_key = _run_python(startup_code, env_missing_key)
+    assert proc_key.returncode == 0, proc_key.stdout + proc_key.stderr
+    assert proc_key.stdout.strip() != ""
+
+    env_missing_driver = base_env.copy()
+    env_missing_driver["DATABASE_ENCRYPTION_KEY"] = "prod-key"
+    blocker = tmp_path / "startup-blocker"
+    pkg = blocker / "sqlcipher3"
+    pkg.mkdir(parents=True)
+    (pkg / "__init__.py").write_text("")
+    (pkg / "dbapi2.py").write_text("raise ImportError('blocked by test')\n")
+    env_missing_driver["PYTHONPATH"] = (
+        str(blocker) + os.pathsep + env_missing_driver.get("PYTHONPATH", "")
+    )
+    proc_driver = _run_python(startup_code, env_missing_driver)
+    assert proc_driver.returncode == 0, proc_driver.stdout + proc_driver.stderr
+    assert proc_driver.stdout.strip() != ""
+
+
+def test_production_startup_fails_with_wrong_key(tmp_path: Path) -> None:
+    reason = _sqlcipher_unavailable_reason()
+    if reason is not None:
+        pytest.skip(reason)
+
+    db_path = tmp_path / "startup-wrong-key.db"
+    base_env = os.environ.copy()
+    base_env.update(
+        {
+            "ENVIRONMENT": "development",
+            "DATABASE_URL": f"sqlite:///{db_path}",
+            "DATABASE_ENCRYPTION_KEY": "right-key",
+        }
+    )
+    create_code = r"""
+from app.config import get_settings
+from app.database import get_engine_cached, reset_engine
+
+get_settings.cache_clear()
+reset_engine()
+engine = get_engine_cached()
+with engine.connect() as conn:
+    conn.exec_driver_sql("CREATE TABLE items(name TEXT)")
+    conn.commit()
+reset_engine()
+"""
+    proc_create = _run_python(create_code, base_env)
+    assert proc_create.returncode == 0, proc_create.stdout + proc_create.stderr
+
+    prod_env = base_env.copy()
+    prod_env["ENVIRONMENT"] = "production"
+    prod_env["DATABASE_ENCRYPTION_KEY"] = "wrong-key"
+    prod_env["JWT_SECRET_KEY"] = "x"
+    prod_env["IDENTITY_HASH_PEPPER"] = "y"
+    startup_code = r"""
+from fastapi.testclient import TestClient
+from app import app
+from app.config import get_settings
+
+get_settings.cache_clear()
+try:
+    with TestClient(app) as client:
+        client.get("/docs")
+except Exception as exc:
+    print(type(exc).__name__)
+    raise SystemExit(0)
+raise SystemExit(2)
+"""
+    proc_startup = _run_python(startup_code, prod_env)
+    assert proc_startup.returncode == 0, proc_startup.stdout + proc_startup.stderr
+    assert proc_startup.stdout.strip() != ""
+
+
 def test_production_requires_key_and_driver(tmp_path: Path) -> None:
     db_path = tmp_path / "prod.db"
     base_env = os.environ.copy()
