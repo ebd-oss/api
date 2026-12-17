@@ -10,3 +10,4 @@ pyotp>=2.9.0
 pillow>=11.0.0
 fastapi-throttle>=0.1.8
 alembic>=1.14.0
+sqlcipher3-binary>=0.5.4

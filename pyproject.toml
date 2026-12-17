@@ -16,6 +16,7 @@ dependencies = [
     "pillow>=11.0.0",
     "fastapi-throttle>=0.1.8",
     "alembic>=1.14.0",
+    "sqlcipher3-binary>=0.5.4",
 ]
 
 [project.optional-dependencies]
@@ -44,5 +45,6 @@ warn_return_any = true
 warn_unused_configs = true
 
 [tool.pytest.ini_options]
+addopts = "-p no:launch_testing -p no:launch_ros"
 testpaths = ["tests"]
 python_files = ["test_*.py"]
