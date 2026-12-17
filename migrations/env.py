@@ -1,15 +1,12 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
-
-from app.database import engine
 from sqlmodel import SQLModel
 
+from app.database import engine
+
 # Import all models here for metadata
-# from app import models  # noqa
+# from app import models
 
 config = context.config
 
